@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export HOME="${HOME:-/data}"
+export HERMES_HOME="${HERMES_HOME:-/data/.hermes}"
+export PATH="/opt/hermes-venv/bin:/usr/local/bin:${PATH}"
+
+mkdir -p "$HERMES_HOME" "$HERMES_HOME/skills" "$HERMES_HOME/logs" "$HERMES_HOME/sessions" /data/workspace /data/.startos
+
+if [ ! -f "$HERMES_HOME/.install_method" ]; then
+  printf 'startos\n' > "$HERMES_HOME/.install_method"
+fi
+
+if [ ! -f "$HERMES_HOME/config.yaml" ]; then
+  cat > "$HERMES_HOME/config.yaml" <<'YAML'
+terminal:
+  backend: local
+  cwd: /data/workspace
+agent:
+  gateway_timeout: 0
+  restart_drain_timeout: 180
+  reasoning_effort: medium
+platform_toolsets:
+  cli: [hermes-cli]
+  telegram: [hermes-telegram]
+  api_server: [hermes-cli]
+YAML
+fi
+
+if [ ! -f "$HERMES_HOME/.env" ]; then
+  cat > "$HERMES_HOME/.env" <<'ENV'
+# Managed by StartOS actions. Add provider keys through StartOS Actions.
+ENV
+fi
+
+# Let Hermes read secrets from its normal .env file even when launched by
+# StartOS. Do not shell-source this persistent file: Hermes tools and users can
+# edit it, so sourcing would execute arbitrary shell on restart. python-dotenv
+# parses values and shlex quotes them before this limited export eval.
+if [ -f "$HERMES_HOME/.env" ]; then
+  eval "$("$VIRTUAL_ENV/bin/python" - "$HERMES_HOME/.env" <<'PY'
+import re
+import shlex
+import sys
+from dotenv import dotenv_values
+
+key_re = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+for key, value in dotenv_values(sys.argv[1]).items():
+    if value is None or not key_re.match(key):
+        continue
+    print(f"export {key}={shlex.quote(value)}")
+PY
+  )"
+fi
+
+shutdown() {
+  trap - TERM INT
+  if [ -n "${DASHBOARD_PID:-}" ]; then
+    kill "$DASHBOARD_PID" 2>/dev/null || true
+  fi
+  if [ -n "${GATEWAY_PID:-}" ]; then
+    kill "$GATEWAY_PID" 2>/dev/null || true
+    wait "$GATEWAY_PID" 2>/dev/null || true
+  fi
+}
+trap shutdown TERM INT
+
+if [ "${HERMES_DASHBOARD:-1}" != "0" ]; then
+  hermes dashboard \
+    --host "${HERMES_DASHBOARD_HOST:-0.0.0.0}" \
+    --port "${HERMES_DASHBOARD_PORT:-9119}" \
+    --no-open \
+    --insecure \
+    --skip-build \
+    ${HERMES_DASHBOARD_TUI:+--tui} \
+    > "$HERMES_HOME/logs/dashboard-stdout.log" \
+    2> "$HERMES_HOME/logs/dashboard-stderr.log" &
+  DASHBOARD_PID=$!
+fi
+
+hermes gateway run --replace --accept-hooks -v &
+GATEWAY_PID=$!
+wait "$GATEWAY_PID"

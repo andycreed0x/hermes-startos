@@ -1,0 +1,9 @@
+.git
+.gitmodules
+.omx/
+node_modules/
+javascript/
+ncc-cache/
+docker-images/
+*.s9pk
+.DS_Store
