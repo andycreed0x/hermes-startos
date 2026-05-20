@@ -6,7 +6,7 @@ export const manifest = setupManifest({
   id: 'hermes',
   title: 'Hermes Agent',
   license: 'MIT',
-  packageRepo: 'https://github.com/Start9-Community/hermes-startos',
+  packageRepo: 'https://github.com/andycreed0x/hermes-startos',
   upstreamRepo: 'https://github.com/NousResearch/hermes-agent',
   marketingUrl: 'https://hermes-agent.nousresearch.com/docs/',
   donationUrl: null,
