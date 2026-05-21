@@ -1,5 +1,20 @@
 # Hermes Agent for StartOS
 
+## Build `.s9pk` packages
+
+This repository builds StartOS `.s9pk` packages with `make`:
+
+```bash
+npm ci
+npm run check
+npm run build
+make
+```
+
+The default `make` target builds both `hermes_x86_64.s9pk` and `hermes_aarch64.s9pk` using `start-cli s9pk pack`.
+
+This package is inspired by [Start9-Community/openclaw-startos](https://github.com/Start9-Community/openclaw-startos).
+
 Experimental StartOS 0.4.0 wrapper for [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent). This repository packages upstream Hermes as a StartOS `.s9pk`; it is not a fork of Hermes Agent.
 
 ## Security Warning
