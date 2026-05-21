@@ -74,10 +74,6 @@ No StartOS service dependencies are declared. External dependencies are model/pr
 
 The `main` volume is backed up. Restores should preserve model config, API token, `.env` secrets, sessions, skills, memory, workspace files, and optional `start-cli` credentials.
 
-## Health Checks
-
-Health checks call `http://hermes.startos:8642/health` with a 60-second grace period. The endpoint belongs to Hermes' API server and does not require a valid LLM key. The dashboard is a best-effort child process; its stdout/stderr are written to `/data/.hermes/logs/dashboard-*.log`, but dashboard failure alone does not mark the package unhealthy while the API/gateway remains ready.
-
 ## Limitations and Differences
 
 - This is an MVP wrapper, not an upstream-supported deployment target.
